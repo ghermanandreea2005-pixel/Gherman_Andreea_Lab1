@@ -1,3 +1,6 @@
 <Solution>
-  <Project Path="Gherman_Andreea_Lab7.csproj" />
+  <Project Path="../ShoppingListAPI/ShoppingListAPI.csproj" Id="bfd20568-4924-4638-9c74-8ebf96cccb56" />
+  <Project Path="Gherman_Andreea_Lab7.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
 </Solution>

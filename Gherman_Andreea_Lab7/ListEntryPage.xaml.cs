@@ -5,17 +5,15 @@ namespace Gherman_Andreea_Lab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
     string searchText = string.Empty;
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
-    // Se execută de fiecare dată când pagina devine vizibilă,
-    // deci și la revenirea din pagina ListPage.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -30,9 +28,30 @@ public partial class ListEntryPage : ContentPage
 
     async Task LoadListsAsync()
     {
-        collectionView.ItemsSource = string.IsNullOrWhiteSpace(searchText)
-            ? await database.GetShopListsAsync()
-            : await database.SearchShopListsAsync(searchText);
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+                "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+
+        try
+        {
+            collectionView.ItemsSource = string.IsNullOrWhiteSpace(searchText)
+                ? await service.GetShopListsAsync()
+                : await service.SearchShopListsAsync(searchText);
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
+    }
+
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        await LoadListsAsync();
+        refreshView.IsRefreshing = false;
     }
 
     async void OnShopListAddedClicked(object? sender, EventArgs e)
@@ -48,7 +67,6 @@ public partial class ListEntryPage : ContentPage
         if (e.CurrentSelection.FirstOrDefault() is not ShopList slist)
             return;
 
-        // deselectăm elementul, ca aceeași listă să poată fi aleasă din nou
         collectionView.SelectedItem = null;
 
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
